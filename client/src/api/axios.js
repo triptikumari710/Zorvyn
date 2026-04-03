@@ -2,14 +2,14 @@ import axios from 'axios';
 
 const api = axios.create({ baseURL: '/api' });
 
-// Attach JWT to every request
+// Attach the JWT to every outgoing request automatically
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Redirect to login on 401
+// If the server returns 401, the token is gone or expired — send the user to login
 api.interceptors.response.use(
   (res) => res,
   (err) => {

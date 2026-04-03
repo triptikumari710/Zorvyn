@@ -1,17 +1,13 @@
 const User = require('../models/User');
 
-/**
- * Feature: List All Users (Admin Only)
- * GET /api/users
- * Returns a paginated list of users.
- * Supports optional filtering by role and isActive status via query params.
- */
+// GET /api/users
+// Returns a paginated list of all users. Admin only.
+// You can filter by role or isActive via query params.
 const listUsers = async (req, res) => {
   try {
     const { page = 1, limit = 20, role, isActive } = req.query;
     const filter = {};
 
-    // Apply optional filters if provided
     if (role) filter.role = role;
     if (isActive !== undefined) filter.isActive = isActive === 'true';
 
@@ -28,11 +24,8 @@ const listUsers = async (req, res) => {
   }
 };
 
-/**
- * Feature: Get Single User (Admin Only)
- * GET /api/users/:id
- * Returns the full profile of a specific user by their MongoDB ID.
- */
+// GET /api/users/:id
+// Fetches a single user by their ID. Admin only.
 const getUser = async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select('-__v');
@@ -43,22 +36,18 @@ const getUser = async (req, res) => {
   }
 };
 
-/**
- * Feature: Update User Role or Status (Admin Only)
- * PATCH /api/users/:id
- * Allows an admin to change a user's role or toggle their active status.
- * Prevents an admin from deactivating their own account.
- */
+// PATCH /api/users/:id
+// Lets an admin update a user's role or flip their active status.
+// We only update the fields that were actually sent — no accidental overwrites.
+// One guard: admins can't lock themselves out by deactivating their own account.
 const updateUser = async (req, res) => {
   try {
     const { role, isActive } = req.body;
 
-    // Safety check: admin cannot deactivate themselves
     if (req.params.id === req.user._id.toString() && isActive === false) {
-      return res.status(400).json({ message: 'Cannot deactivate your own account' });
+      return res.status(400).json({ message: "You can't deactivate your own account" });
     }
 
-    // Only update fields that were actually provided in the request
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { ...(role && { role }), ...(isActive !== undefined && { isActive }) },
@@ -72,21 +61,18 @@ const updateUser = async (req, res) => {
   }
 };
 
-/**
- * Feature: Delete User (Admin Only)
- * DELETE /api/users/:id
- * Permanently removes a user from the database.
- * Prevents an admin from deleting their own account.
- */
+// DELETE /api/users/:id
+// Permanently deletes a user. Admin only.
+// Admins can't delete themselves — that would be a bad time.
 const deleteUser = async (req, res) => {
   try {
-    // Safety check: admin cannot delete themselves
     if (req.params.id === req.user._id.toString()) {
-      return res.status(400).json({ message: 'Cannot delete your own account' });
+      return res.status(400).json({ message: "You can't delete your own account" });
     }
+
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
-    res.json({ message: 'User deleted' });
+    res.json({ message: 'User deleted successfully' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

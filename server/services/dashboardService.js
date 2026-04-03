@@ -1,8 +1,7 @@
 const FinancialRecord = require('../models/FinancialRecord');
 
-/**
- * Returns total income, total expenses, and net balance
- */
+// Calculates total income, total expenses, and net balance.
+// Accepts an optional filter object (e.g. a date range) to scope the results.
 const getSummary = async (filter = {}) => {
   const result = await FinancialRecord.aggregate([
     { $match: { isDeleted: false, ...filter } },
@@ -15,7 +14,9 @@ const getSummary = async (filter = {}) => {
   ]);
 
   const totals = { income: 0, expense: 0 };
-  result.forEach(({ _id, total }) => { totals[_id] = total; });
+  result.forEach(({ _id, total }) => {
+    totals[_id] = total;
+  });
 
   return {
     totalIncome: totals.income,
@@ -24,9 +25,8 @@ const getSummary = async (filter = {}) => {
   };
 };
 
-/**
- * Returns totals grouped by category
- */
+// Groups records by category and type, sorted by total descending.
+// Useful for the pie chart on the dashboard.
 const getCategoryBreakdown = async (filter = {}) => {
   return FinancialRecord.aggregate([
     { $match: { isDeleted: false, ...filter } },
@@ -50,9 +50,8 @@ const getCategoryBreakdown = async (filter = {}) => {
   ]);
 };
 
-/**
- * Returns monthly totals for income and expenses (last N months)
- */
+// Returns monthly income and expense totals for the last N months.
+// Results are sorted chronologically so the bar chart renders correctly.
 const getMonthlyTrends = async (months = 12) => {
   const since = new Date();
   since.setMonth(since.getMonth() - months);
@@ -62,9 +61,9 @@ const getMonthlyTrends = async (months = 12) => {
     {
       $group: {
         _id: {
-          year: { $year: '$date' },
+          year:  { $year: '$date' },
           month: { $month: '$date' },
-          type: '$type',
+          type:  '$type',
         },
         total: { $sum: '$amount' },
       },
@@ -73,18 +72,16 @@ const getMonthlyTrends = async (months = 12) => {
     {
       $project: {
         _id: 0,
-        year: '$_id.year',
+        year:  '$_id.year',
         month: '$_id.month',
-        type: '$_id.type',
+        type:  '$_id.type',
         total: 1,
       },
     },
   ]);
 };
 
-/**
- * Returns the N most recent records
- */
+// Fetches the most recent N records for the activity feed on the dashboard.
 const getRecentActivity = async (limit = 10) => {
   return FinancialRecord.find()
     .populate('createdBy', 'name')

@@ -5,39 +5,37 @@ const connectDB = require('./config/db');
 
 const app = express();
 
-// Connect to MongoDB
 connectDB();
 
-// Body parsing
 app.use(express.json());
 
-// Rate limiting — 100 requests per 15 minutes per IP
+// Basic rate limiting — 100 requests per 15 minutes per IP.
+// Helps keep things sane in production without being too aggressive.
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { message: 'Too many requests, please try again later' },
+    message: { message: 'Too many requests — please slow down and try again shortly' },
   })
 );
 
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/users', require('./routes/users'));
-app.use('/api/records', require('./routes/records'));
+app.use('/api/auth',      require('./routes/auth'));
+app.use('/api/users',     require('./routes/users'));
+app.use('/api/records',   require('./routes/records'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 
-// Health check
+// Simple health check — useful for uptime monitoring or deployment checks
 app.get('/health', (_, res) => res.json({ status: 'ok' }));
 
-// 404 handler
+// Catch-all for routes that don't exist
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 
-// Global error handler
+// Global error handler — logs the stack and returns a clean message
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ message: 'Internal server error' });
+  res.status(500).json({ message: 'Something went wrong on our end' });
 });
 
 const PORT = process.env.PORT || 5000;

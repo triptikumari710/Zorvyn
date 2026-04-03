@@ -4,18 +4,19 @@ const TYPES = ['income', 'expense'];
 
 const financialRecordSchema = new mongoose.Schema(
   {
-    amount: { type: Number, required: true, min: 0 },
-    type: { type: String, enum: TYPES, required: true },
-    category: { type: String, required: true, trim: true },
-    date: { type: Date, required: true, default: Date.now },
-    notes: { type: String, trim: true, default: '' },
+    amount:    { type: Number, required: true, min: 0 },
+    type:      { type: String, enum: TYPES, required: true },
+    category:  { type: String, required: true, trim: true },
+    date:      { type: Date, required: true, default: Date.now },
+    notes:     { type: String, trim: true, default: '' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    isDeleted: { type: Boolean, default: false }, // soft delete
+    isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
-// Exclude soft-deleted records by default
+// Automatically filter out soft-deleted records on every find query.
+// Pass { includeDeleted: true } in query options if you ever need to see them.
 financialRecordSchema.pre(/^find/, function (next) {
   if (!this.getOptions().includeDeleted) {
     this.where({ isDeleted: false });
